@@ -28,12 +28,13 @@ function showToast(msg) {
 
 // ── State ─────────────────────────────────────────────────────
 const state = {
-  view:        'today',
-  today:       new Date(),
-  habits:      [],
-  todayLogs:   {},   // habitId → log object
-  streaks:     {},   // habitId → number
-  historyDate: null  // initialised to yesterday on first open
+  view:              'today',
+  today:             new Date(),
+  habits:            [],
+  todayLogs:         {},   // habitId → log object
+  streaks:           {},   // habitId → number
+  historyDate:       null, // initialised to yesterday on first open
+  summaryWeekOffset: 0     // 0 = current week, 1 = last week, etc.
 };
 
 // ── Bootstrap ─────────────────────────────────────────────────
@@ -452,10 +453,11 @@ async function renderSummaryView() {
   const c = document.getElementById('view-container');
   c.innerHTML = '<div class="spinner"></div>';
 
-  const { start: weekStart } = getWeekRange();
+  const { start: weekStart } = getWeekRange(state.summaryWeekOffset);
   const fromStr   = DB.dateKey(weekStart);
   const toStr     = DB.dateKey((() => { const d = new Date(weekStart); d.setDate(d.getDate() + 6); return d; })());
   const todayStr  = DB.dateKey(new Date());
+  const isCurrentWeek = state.summaryWeekOffset === 0;
 
   const [habits, logs] = await Promise.all([
     DB.getHabits(),
@@ -510,7 +512,21 @@ async function renderSummaryView() {
 
   c.innerHTML = `
     <div class="summary-view">
-      <div class="summary-week-label">Week of ${weekLabel}</div>
+      <div class="summary-week-nav">
+        <button class="hist-arrow" id="summ-prev" aria-label="Previous week">
+          ${iconChevronLeft()}
+        </button>
+        <div class="hist-date-wrap">
+          <span class="summary-week-label">${isCurrentWeek ? 'This week' : `Week of ${weekLabel}`}</span>
+          ${!isCurrentWeek
+            ? `<button class="hist-today-link" id="summ-jump-current">Current week</button>`
+            : ''}
+        </div>
+        <button class="hist-arrow" id="summ-next"
+          ${isCurrentWeek ? 'disabled' : ''} aria-label="Next week">
+          ${iconChevronRight()}
+        </button>
+      </div>
 
       ${totalActive > 0 ? `
         <div class="summary-score-block">
@@ -550,6 +566,22 @@ async function renderSummaryView() {
       </div>
     </div>`;
 
+  document.getElementById('summ-prev').addEventListener('click', () => {
+    state.summaryWeekOffset += 1;
+    renderSummaryView();
+  });
+
+  if (!isCurrentWeek) {
+    document.getElementById('summ-next')?.addEventListener('click', () => {
+      state.summaryWeekOffset = Math.max(0, state.summaryWeekOffset - 1);
+      renderSummaryView();
+    });
+    document.getElementById('summ-jump-current')?.addEventListener('click', () => {
+      state.summaryWeekOffset = 0;
+      renderSummaryView();
+    });
+  }
+
   if (!notifGranted && notifSupported) {
     document.getElementById('btn-enable-notif')?.addEventListener('click', async () => {
       const ok = await requestAndScheduleNotification();
@@ -588,11 +620,11 @@ function summaryHabitRowHTML(s) {
     </div>`;
 }
 
-function getWeekRange() {
+function getWeekRange(weekOffset = 0) {
   const today = new Date();
   const day   = today.getDay(); // 0 = Sunday
   const monday = new Date(today);
-  monday.setDate(today.getDate() - (day === 0 ? 6 : day - 1));
+  monday.setDate(today.getDate() - (day === 0 ? 6 : day - 1) - weekOffset * 7);
   monday.setHours(0, 0, 0, 0);
   return { start: monday };
 }

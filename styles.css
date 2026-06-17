@@ -487,13 +487,19 @@ main#view-container {
 /* ── Summary view ──────────────────────────────────────── */
 .summary-view { padding-top: 8px; }
 
+.summary-week-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
 .summary-week-label {
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-weight: 700;
   color: var(--text-muted);
-  margin-bottom: 12px;
 }
 
 .summary-score-block {

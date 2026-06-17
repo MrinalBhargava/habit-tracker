@@ -1,4 +1,4 @@
-const CACHE = 'habit-tracker-v1';
+const CACHE = 'habit-tracker-v2';
 const BASE = self.location.pathname.replace('sw.js', '');
 
 const ASSETS = [
